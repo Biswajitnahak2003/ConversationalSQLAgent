@@ -2,7 +2,7 @@
 
 import streamlit as st
 import httpx
-import json
+import pandas as pd
 
 # Page config
 st.set_page_config(
@@ -11,38 +11,12 @@ st.set_page_config(
     layout="wide"
 )
 
-# Custom CSS
-st.markdown("""
-<style>
-    .main-header {
-        font-size: 2.5rem;
-        font-weight: bold;
-        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        margin-bottom: 1rem;
-    }
-    .sql-box {
-        background-color: #1e1e1e;
-        padding: 1rem;
-        border-radius: 8px;
-        font-family: monospace;
-    }
-    .result-card {
-        background-color: #f8f9fa;
-        padding: 1.5rem;
-        border-radius: 10px;
-        border-left: 4px solid #667eea;
-    }
-</style>
-""", unsafe_allow_html=True)
-
 # API URL
 API_URL = "http://localhost:8000/api"
 
-# Header
-st.markdown('<p class="main-header">🗃️ Conversational SQL Agent</p>', unsafe_allow_html=True)
-st.markdown("Ask questions about your database in plain English")
+# Title
+st.title("🗃️ Conversational SQL Agent")
+st.write("Ask questions about your database in plain English")
 
 # Sidebar
 with st.sidebar:
@@ -53,7 +27,7 @@ with st.sidebar:
         response = httpx.get(f"{API_URL}/schema", timeout=10.0)
         if response.status_code == 200:
             schema_data = response.json()
-            st.success("✅ Connected to database")
+            st.success("Connected to database")
             
             st.subheader("Tables")
             for table in schema_data.get("tables", []):
@@ -62,9 +36,9 @@ with st.sidebar:
             with st.expander("View Full Schema"):
                 st.text(schema_data.get("schema_info", ""))
         else:
-            st.error("❌ Failed to fetch schema")
+            st.error("Failed to fetch schema")
     except Exception as e:
-        st.error(f"❌ Connection error: {e}")
+        st.error(f"Connection error: {e}")
         st.info("Make sure the API is running at http://localhost:8000")
     
     st.divider()
@@ -96,16 +70,14 @@ for msg in st.session_state.messages:
         if msg["role"] == "user":
             st.write(msg["content"])
         else:
-            # Assistant response with SQL and result
             st.write(msg.get("response", ""))
             
             if msg.get("sql_query"):
-                with st.expander("📝 SQL Query"):
+                with st.expander("SQL Query"):
                     st.code(msg["sql_query"], language="sql")
             
             if msg.get("execution_result") and msg["execution_result"].get("rows"):
-                with st.expander(f"📊 Raw Data ({msg['execution_result'].get('row_count', 0)} rows)"):
-                    import pandas as pd
+                with st.expander(f"Data ({msg['execution_result'].get('row_count', 0)} rows)"):
                     df = pd.DataFrame(
                         msg["execution_result"]["rows"],
                         columns=msg["execution_result"]["columns"]
@@ -147,12 +119,11 @@ if query:
                     st.write(result.get("response", "No response"))
                     
                     if result.get("sql_query"):
-                        with st.expander("📝 SQL Query"):
+                        with st.expander("SQL Query"):
                             st.code(result["sql_query"], language="sql")
                     
                     if result.get("execution_result", {}).get("rows"):
-                        with st.expander(f"📊 Raw Data ({result['execution_result'].get('row_count', 0)} rows)"):
-                            import pandas as pd
+                        with st.expander(f"Data ({result['execution_result'].get('row_count', 0)} rows)"):
                             df = pd.DataFrame(
                                 result["execution_result"]["rows"],
                                 columns=result["execution_result"]["columns"]
@@ -184,7 +155,4 @@ if query:
 
 # Footer
 st.divider()
-st.markdown(
-    "Built with ❤️ using LangGraph, Google Gemini, FAISS, FastAPI, and Streamlit",
-    help="A conversational SQL agent for natural language database queries"
-)
+st.caption("Built with LangGraph, Google Gemini, FAISS, FastAPI, and Streamlit")
